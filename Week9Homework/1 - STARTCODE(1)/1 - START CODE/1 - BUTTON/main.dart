@@ -3,13 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 void main() {
-  runApp(const MaterialApp(
-    debugShowCheckedModeBanner: false,
-    home: ButtonScreen(),
-  ));
+  runApp(
+    const MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: ButtonScreen(),
+    ),
+  );
 }
 
-// Model
+//model
 class ButtonStatus {
   final String title;
   final bool selection;
@@ -32,9 +34,18 @@ class AsyncData<T> {
   final T? value;
   final String? error;
 
-  AsyncData.loading() : status = AsyncStatus.loading, value = null, error = null;
-  AsyncData.success(this.value) : status = AsyncStatus.success, error = null;
-  AsyncData.error(this.error) : status = AsyncStatus.error, value = null;
+  AsyncData.loading()
+      : status = AsyncStatus.loading,
+        value = null,
+        error = null;
+
+  AsyncData.success(this.value)
+      : status = AsyncStatus.success,
+        error = null;
+
+  AsyncData.error(this.error)
+      : status = AsyncStatus.error,
+        value = null;
 }
 
 // Repository
@@ -44,20 +55,50 @@ class RepositoryException implements Exception {
 }
 
 class ButtonRepository {
-  final String baseUrl = 'https://flutter-hw-week9-default-rtdb.firebaseio.com';
+  final String baseUrl =
+      'https://ronan-4551f-default-rtdb.asia-southeast1.firebasedatabase.app/';
 
   Future<ButtonStatus> getButtonStatus() async {
     try {
-      final response = await http.get(Uri.parse('$baseUrl/button.json'));
+      final response = await http.get(Uri.parse('${baseUrl}data.json'));
+
       if (response.statusCode == 200) {
         if (response.body == 'null') {
-          // Default fallback if no data in firebase
-          return ButtonStatus(title: "Default Button", selection: false);
+          return ButtonStatus(
+            title: "Default Button",
+            selection: false,
+          );
         }
+
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         return ButtonStatus.fromJson(data);
       } else {
-        throw RepositoryException("Failed to fetch data: ${response.statusCode}");
+        throw RepositoryException(
+          "Failed to fetch data: ${response.statusCode}",
+        );
+      }
+    } catch (e) {
+      if (e is RepositoryException) rethrow;
+      throw RepositoryException("No wifi !");
+    }
+  }
+
+  // ADD THIS METHOD
+  Future<void> updateButtonStatus(ButtonStatus status) async {
+    try {
+      final response = await http.put(
+        Uri.parse('${baseUrl}data.json'),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'title': status.title,
+          'selection': status.selection,
+        }),
+      );
+
+      if (response.statusCode != 200) {
+        throw RepositoryException("Update failed");
       }
     } catch (e) {
       if (e is RepositoryException) rethrow;
@@ -66,7 +107,7 @@ class ButtonRepository {
   }
 }
 
-// Screen
+// Screen (Stateful)
 class ButtonScreen extends StatefulWidget {
   const ButtonScreen({super.key});
 
@@ -86,6 +127,7 @@ class _ButtonScreenState extends State<ButtonScreen> {
 
   void _fetchButtonData() async {
     setState(() => data = AsyncData.loading());
+
     try {
       final status = await repository.getButtonStatus();
       setState(() => data = AsyncData.success(status));
@@ -99,25 +141,32 @@ class _ButtonScreenState extends State<ButtonScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Button Status Exercise')),
+      appBar: AppBar(
+        title: const Text('Button Status Exercise'),
+      ),
       body: Center(
         child: switch (data.status) {
           AsyncStatus.loading => const CircularProgressIndicator(),
+
           AsyncStatus.error => Text(
               'Error: ${data.error}',
               style: const TextStyle(color: Colors.red),
             ),
+
           AsyncStatus.success => SelectableButton(
               status: data.value!,
-              onTap: () {
-                setState(() {
-                  data = AsyncData.success(ButtonStatus(
-                    title: data.value!.title,
-                    selection: !data.value!.selection,
-                  ));
-                });
-              },
-            ),
+              onTap: () async {
+                final newStatus = ButtonStatus(
+                  title: data.value!.title,
+                  selection: !data.value!.selection,
+                );
+                await repository.updateButtonStatus(newStatus);
+
+              setState(() {
+                data = AsyncData.success(newStatus);
+              });
+            },
+          ),
         },
       ),
     );
@@ -129,7 +178,11 @@ class SelectableButton extends StatelessWidget {
   final ButtonStatus status;
   final VoidCallback onTap;
 
-  const SelectableButton({super.key, required this.status, required this.onTap});
+  const SelectableButton({
+    super.key,
+    required this.status,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {

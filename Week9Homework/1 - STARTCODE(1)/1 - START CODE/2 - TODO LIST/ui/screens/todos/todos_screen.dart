@@ -1,7 +1,6 @@
+//todos_screen.dart
 import 'package:flutter/material.dart';
-
 import '../../../data/repository/repository_exception.dart';
-
 import '../../../data/repository/todo_repository.dart';
 import '../../../models/todo.dart';
 import '../../theme/app_screen.dart';
@@ -21,8 +20,6 @@ class _TodosScreenState extends State<TodosScreen> {
   @override
   void initState() {
     super.initState();
-
-    // Fetch todos on init state
     _fetchTodos();
   }
 
@@ -32,32 +29,34 @@ class _TodosScreenState extends State<TodosScreen> {
     try {
       List<Todo> todos = await repository.getTodos();
       setState(() => asyncData = AsyncData.success(todos));
-    } on RepositoryException catch (e) {
-      setState(() => asyncData = AsyncData.error(e.message));
     } catch (e) {
-      setState(() => asyncData = AsyncData.error("An unexpected error occurred"));
+      setState(() => asyncData = AsyncData.error("Unexpected error"));
     }
   }
 
   void onUpdateCompleted(Todo todo) async {
     TodoRepository repository = TodoRepository.global;
-
     try {
-      await repository.updateCompleted(todo.id, !todo.completed);
+      bool newCompleted = !todo.completed;
 
-      // ! we dont reload the full list, we update directly the modified Todo in the cache (asyncData)
-      if (asyncData.hasData) {
-        List<Todo> currentTodos = List.of(asyncData.value!);
-        int index = currentTodos.indexWhere((t) => t.id == todo.id);
-        if (index != -1) {
-          currentTodos[index] = currentTodos[index].copyWith(!todo.completed);
-          setState(() => asyncData = AsyncData.success(currentTodos));
+      await repository.updateCompleted(todo.id, newCompleted); //update data
+
+      List<Todo> currentTodos = asyncData.value!;
+
+      //create new list loop todo  and then
+      List<Todo> updatedTodos = currentTodos.map((t) {
+        if (t.id == todo.id) {
+          return t.copyWith(newCompleted);
+        } else {
+          return t;
         }
-      }
-    } on RepositoryException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      }).toList();
+
+      setState(() {
+        asyncData = AsyncData.success(updatedTodos);
+      });
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("An unexpected error occurred")));
+      setState(() => asyncData = AsyncData.error("Unexpected error"));
     }
   }
 
@@ -66,11 +65,8 @@ class _TodosScreenState extends State<TodosScreen> {
       "Tap to refresh",
       style: AppTheme.paragraph.copyWith(color: AppTheme.redColor),
     ),
-
     AsyncStatus.loading => CircularProgressIndicator(),
-
     AsyncStatus.success => _buildTodos(),
-
     AsyncStatus.error => _buildError(),
   };
 
@@ -89,7 +85,6 @@ class _TodosScreenState extends State<TodosScreen> {
       children: [
         Icon(Icons.warning, color: AppTheme.redColor),
         SizedBox(width: 10),
-
         Text(
           asyncData.error!,
           style: AppTheme.paragraph.copyWith(color: AppTheme.redColor),

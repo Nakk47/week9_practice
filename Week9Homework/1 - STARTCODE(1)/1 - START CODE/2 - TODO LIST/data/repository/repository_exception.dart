@@ -8,3 +8,4 @@ class RepositoryException implements Exception {
     return message;
   }
 }
+//repository_exception.dart

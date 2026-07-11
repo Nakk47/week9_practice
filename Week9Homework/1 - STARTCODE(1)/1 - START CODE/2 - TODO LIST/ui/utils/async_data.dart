@@ -5,16 +5,17 @@ class AsyncData<T> {
   final T? value;
   final String? error;
 
-  AsyncData.success(this.value) : status = AsyncStatus.success, error = null;
-  AsyncData.error(this.error) : status = AsyncStatus.error, value = null;
-
   AsyncData.notstarted()
     : status = AsyncStatus.notstarted,
-      error = null,
-      value = null;
+      value = null,
+      error = null;
 
   AsyncData.loading()
     : status = AsyncStatus.loading,
-      error = null,
-      value = null;
+      value = null,
+      error = null;
+
+  AsyncData.success(this.value) : status = AsyncStatus.success, error = null;
+
+  AsyncData.error(this.error) : status = AsyncStatus.error, value = null;
 }

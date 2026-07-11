@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  static Color textColor = const Color(0xFF141312);
-  static Color backgroundColor = const Color(0xFFFFFAF0);
+  static const Color backgroundColor = Color(0xFFFFF8E7);
+  static const Color yellowColor = Color(0xFFF5C518);
+  static const Color greenColor = Color(0xFF4CAF50);
+  static const Color redColor = Color(0xFFE53935);
 
-  static Color yellowColor = const Color(0xFFF8C44F);
-  static Color greenColor = const Color(0xFF40A955);
-  static Color redColor = const Color(0xFF9D5551);
+  static const TextStyle heading = TextStyle(
+    fontSize: 22,
+    fontWeight: FontWeight.bold,
+    color: Colors.black,
+  );
 
-  static TextStyle paragraph = TextStyle(color: textColor, fontSize: 15);
-  static TextStyle heading = paragraph.copyWith(fontSize: 30);
+  static const TextStyle paragraph = TextStyle(
+    fontSize: 16,
+    color: Colors.black,
+  );
 }

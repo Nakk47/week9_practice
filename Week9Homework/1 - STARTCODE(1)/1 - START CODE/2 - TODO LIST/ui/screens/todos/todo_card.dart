@@ -8,14 +8,16 @@ class TodoCard extends StatelessWidget {
 
   final Todo todo;
   final ValueChanged<Todo> onTap;
- 
-
-  //  Update the widget to disaply both state (completed / not completed) as required
-  //
-  TextDecoration? get textDecoration => todo.completed ? TextDecoration.lineThrough : null;
 
   @override
   Widget build(BuildContext context) {
+    TextDecoration? textDecoration;
+    if (todo.completed) {
+      textDecoration = TextDecoration.lineThrough;
+    } else {
+      textDecoration = null;
+    }
+
     return Padding(
       padding: const EdgeInsets.all(8.0),
       child: GestureDetector(
@@ -26,13 +28,12 @@ class TodoCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(width: 2, color: AppTheme.yellowColor),
           ),
-
           child: Padding(
             padding: const EdgeInsets.all(15.0),
             child: Row(
               children: [
                 CheckBox(checked: todo.completed),
-                SizedBox(width: 10),
+                const SizedBox(width: 10),
                 Text(
                   todo.title,
                   style: AppTheme.paragraph.copyWith(
@@ -53,24 +54,31 @@ class CheckBox extends StatelessWidget {
 
   final bool checked;
 
-
-  //  Update the widget to disaply both state (completed / not completed) as required
-  //
-  BoxBorder? get border => checked ? null : Border.all(color: Colors.grey, width: 2);
-  Color? get backbroundColor => checked ? AppTheme.greenColor : Colors.transparent;
-  Widget? get innerIcon => checked ? const Icon(Icons.check, color: Colors.white) : null;
-
   @override
   Widget build(BuildContext context) {
+    Border? border;
+    Color backgroundColor;
+    Widget? icon;
+
+    if (checked) {
+      border = null;
+      backgroundColor = AppTheme.greenColor;
+      icon = const Icon(Icons.check, color: Colors.white);
+    } else {
+      border = Border.all(width: 2, color: AppTheme.yellowColor);
+      backgroundColor = Colors.white;
+      icon = null;
+    }
+
     return Container(
       width: 30,
       height: 30,
       decoration: BoxDecoration(
         border: border,
-        color: backbroundColor,
+        color: backgroundColor,
         borderRadius: BorderRadius.circular(4),
       ),
-      child: innerIcon,
+      child: icon,
     );
   }
 }
